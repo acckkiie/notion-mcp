@@ -1,13 +1,13 @@
 {
-  "name": "notion-mcp-server",
-  "version": "1.0.0",
-  "description": "Notion MCP Server - Model Context Protocol server for Notion API",
+  "name": "notion-mcp",
+  "version": "2.0.0",
+  "description": "Notion MCP - Model Context Protocol server (Streamable HTTP) for Notion API",
   "type": "module",
   "main": "build/index.js",
   "scripts": {
     "build": "tsc",
     "build:clean": "rm -rf build && npm run build",
-    "dev": "tsx src/index.ts",
+    "dev": "tsx --env-file=.env src/index.ts",
     "lint:check": "npm run lint:programs:check && npm run lint:documents:check",
     "lint:fix": "npm run lint:programs:fix && npm run lint:documents:fix",
     "lint:programs:check": "biome check .",
@@ -21,7 +21,8 @@
   "author": "acckkiie",
   "license": "AGPL-3.0",
   "dependencies": {
-    "@modelcontextprotocol/sdk": "^1.0.4",
+    "@modelcontextprotocol/node": "2.1.3",
+    "@modelcontextprotocol/server": "2.6.0",
     "@notionhq/client": "^2.2.15",
     "config": "^3.3.12",
     "https-proxy-agent": "^7.0.6",
@@ -29,6 +30,7 @@
   },
   "devDependencies": {
     "@biomejs/biome": "^1.9.4",
+    "@modelcontextprotocol/client": "2.6.0",
     "@types/config": "^3.3.5",
     "@types/node": "^22.10.2",
     "husky": "^9.1.7",

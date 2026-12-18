@@ -1,27 +1,10 @@
 import { main } from "./server.js";
 
 /**
- * Entry point for the MCP Notion server
+ * Entry point for the Notion MCP server (Streamable HTTP)
+ * Graceful shutdown (SIGINT / SIGTERM) is handled in main().
  */
-async function start(): Promise<void> {
-  try {
-    await main();
-  } catch (error) {
-    console.error("Fatal error:", error);
-    process.exit(1);
-  }
-}
-
-// Handle graceful shutdown
-process.on("SIGINT", () => {
-  console.log("\nShutting down gracefully...");
-  process.exit(0);
+main().catch((error) => {
+  console.error("Fatal error:", error);
+  process.exit(1);
 });
-
-process.on("SIGTERM", () => {
-  console.log("\nShutting down gracefully...");
-  process.exit(0);
-});
-
-// Start the server
-start();

@@ -8,34 +8,62 @@ networks:
 services:
   squid-proxy:
     image: ubuntu/squid:6.6-24.04_beta
+    restart: unless-stopped
     volumes:
       - ./proxy/squid.conf:/etc/squid/squid.conf:ro
       - ./log/proxy:/var/log/squid
     healthcheck:
       test: [ "CMD", "perl", "-MHTTP::Tiny", "-e", "exit(HTTP::Tiny->new(proxy => 'http://localhost:3128')->get('http://healthcheck.invalid')->{headers}->{server} =~ /squid/i ? 0 : 1)" ]
-      interval: 2s
+      interval: 10s
       timeout: 10s
       retries: 10
+      start_period: 10s
     networks:
       - playground-net
       - proxy-net
 
-  notion-mcp-server:
+  notion-mcp:
     build:
       context: .
       dockerfile: Dockerfile
-    image: notion-mcp-server:latest
+    image: notion-mcp:latest
+    restart: unless-stopped
     environment:
       - NOTION_API_KEY=${NOTION_API_KEY}
-      - HOST_WORKSPACE_PATH=${HOST_WORKSPACE_PATH:-/private/tmp}
+      - HOST_WORKSPACE_PATH=${HOST_WORKSPACE_PATH:?HOST_WORKSPACE_PATH must be set in .env}
       - HTTP_PROXY=http://squid-proxy:3128
       - HTTPS_PROXY=http://squid-proxy:3128
+      - NO_PROXY=localhost,127.0.0.1
     volumes:
-      - ${HOST_WORKSPACE_PATH:-./workspace}:/workspace
+      - ${HOST_WORKSPACE_PATH:?HOST_WORKSPACE_PATH must be set in .env}:/workspace
+    healthcheck:
+      test: [ "CMD", "node", "-e", "fetch('http://127.0.0.1:8000/healthz').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))" ]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
     depends_on:
       squid-proxy:
         condition: service_healthy
     networks:
       - playground-net
-    stdin_open: true
-    tty: true
+
+  ingress:
+    image: nginxinc/nginx-unprivileged:1.29-alpine
+    restart: unless-stopped
+    volumes:
+      - ./ingress/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    ports:
+      - "127.0.0.1:${NOTION_MCP_PORT:-8080}:8080"
+    healthcheck:
+      test: [ "CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/healthz" ]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    depends_on:
+      notion-mcp:
+        condition: service_healthy
+    networks:
+      - playground-net
+      - proxy-net
