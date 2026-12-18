@@ -1,7 +1,7 @@
 <!-- markdownlint-disable MD013 -->
 # MCP Server for Notion
 
-[![License: AGPL v3](https://img.shields.io/badge/License-AGPL_v3-blue.svg)](https://www.gnu.org/licenses/agpl-3.0) [![Node.js](https://img.shields.io/badge/Node.js-%3E%3D22.0.0-success.svg)](https://nodejs.org/) [![TypeScript](https://img.shields.io/badge/TypeScript-5.7-blue.svg)](https://www.typescriptlang.org/) [![Docker](https://img.shields.io/badge/Docker-29.1.0-blue.svg?logo=docker&logoColor=white)](https://www.docker.com/)
+[![License: AGPL v3](https://img.shields.io/badge/License-AGPL_v3-blue.svg)](https://www.gnu.org/licenses/agpl-3.0) [![Node.js](https://img.shields.io/badge/Node.js-%3E%3D22.0.0-success.svg)](https://nodejs.org/) [![TypeScript](https://img.shields.io/badge/TypeScript-5.7-blue.svg)](https://www.typescriptlang.org/) [![MCP SDK](https://img.shields.io/badge/MCP_SDK-v2-blue.svg)](https://ts.sdk.modelcontextprotocol.io/v2/) [![Docker](https://img.shields.io/badge/Docker-29.1.0-blue.svg?logo=docker\&logoColor=white)](https://www.docker.com/)
 
 This tool provides the Notion API as an MCP (Model Context Protocol) server.
 It enables AI agents to search, view, create, and update
@@ -21,81 +21,119 @@ Drastically reduces LLM token usage by saving/loading page content (JSON) to/fro
 
 Optimizes context size by extracting only the necessary properties from the API response.
 
+### Resident Streamable HTTP Server
+
+Built on MCP TypeScript SDK v2 (protocol 2026-07-28) and runs as a stateless Streamable HTTP server.
+The same endpoint also serves clients that speak the 2025 protocol revisions.
+
+## Architecture
+
+```mermaid
+flowchart LR
+  C[MCP client] -- "http://127.0.0.1:8080/mcp" --> I["ingress<br>nginx"]
+  I -- "playground-net<br>internal" --> M["notion-mcp<br>Node.js"]
+  M -- playground-net --> S[squid-proxy]
+  S -- proxy-net --> A[Notion API]
+```
+
+| Container | Role |
+|---|---|
+| ingress | Entry point published on `127.0.0.1` only |
+| notion-mcp | The MCP server, attached to the internal network only |
+| squid-proxy | Proxy that allows only Notion domains |
+
+| Endpoint | Description |
+|---|---|
+| `/mcp` | Streamable HTTP MCP endpoint |
+| `/healthz` | Liveness probe returning `{"status":"ok"}` |
+
 ## Quick Start
 
-### Local Development Environment
+### Docker (Recommended)
 
 1. Install:
 
     ```bash
-    git clone https://github.com/acckkiie/notion-mcp-server
-    cd notion-mcp-server
-    npm install
+    git clone https://github.com/acckkiie/notion-mcp
+    cd notion-mcp
     ```
 
 2. Configure:
-    Copy `.env.example` to create `.env` and set your Notion API key.
+    Copy `.env.example` to `.env` and fill in the values.
 
     ```bash
     cp .env.example .env
-    # Edit .env: NOTION_API_KEY=secret_...
     ```
 
-3. Run:
+    | Variable | Required | Description |
+    |---|---|---|
+    | `NOTION_API_KEY` | yes | Notion integration token |
+    | `HOST_WORKSPACE_PATH` | yes | Absolute host path shared as `/workspace` in the container |
+    | `NOTION_MCP_PORT` | no | Host port of the ingress (default: `8080`) |
+
+3. Start:
 
     ```bash
-    npm run dev
+    docker compose up -d --build
+    docker compose ps   # all 3 containers should become healthy
+    curl http://127.0.0.1:8080/healthz
     ```
 
-### Image Build
+    With `restart: unless-stopped`, the stack starts automatically together with Docker.
+    If you stop it manually (e.g. `docker compose stop`), bring it back with `docker compose up -d`.
+
+### Local Development Environment
 
 ```bash
-npm run build
-docker build -t notion-mcp-server:latest .
+npm install
+npm run dev   # loads .env and listens on http://127.0.0.1:8000/mcp
 ```
+
+| Variable | Default | Description |
+|---|---|---|
+| `MCP_HOST` | `127.0.0.1` | Listen address (`0.0.0.0` inside the container) |
+| `MCP_PORT` | `8000` | Listen port |
+| `MCP_ALLOWED_HOSTS` | `localhost,127.0.0.1,[::1]` | Allowed `Host` / `Origin` hostnames (comma separated) |
 
 ## MCP Client Configuration
 
-### Via Docker (Recommended)
+Clients do not launch the server; they only connect to the URL of the running server.
 
-Using Docker reduces environment dependencies and enables security control via proxy.
+### Antigravity
+
+`~/.gemini/antigravity/mcp_config.json`:
 
 ```json
 {
   "mcpServers": {
-    "notion-mcp-server": {
-      "disabled": false,
-      "command": "bash",
-      "args": [
-        "-c",
-        "docker compose -f /path/to/notion-mcp-server/docker-compose.yml down 2>/dev/null; docker compose --env-file /path/to/notion-mcp-server/.env -f /path/to/notion-mcp-server/docker-compose.yml run --rm -i notion-mcp-server"
-      ],
-      "env": {
-        "HOST_WORKSPACE_PATH": "/path/to/your/workspace"
-      }
+    "notion-mcp": {
+      "url": "http://127.0.0.1:8080/mcp"
     }
   }
 }
 ```
 
-### Local Execution
+### Claude Code
+
+`~/.claude.json`:
 
 ```json
 {
   "mcpServers": {
-    "notion": {
-      "command": "node",
-      "args": [
-        "/path/to/notion-mcp-server/build/index.js"
-      ],
-      "env": {
-        "NOTION_API_KEY": "secret_...",
-        "HOST_WORKSPACE_PATH": "/path/to/your/workspace"
-      }
+    "notion-mcp": {
+      "type": "http",
+      "url": "http://127.0.0.1:8080/mcp"
     }
   }
 }
 ```
+
+## Security
+
+- The ingress is published on `127.0.0.1` only.
+- The server validates the `Host` / `Origin` headers against DNS rebinding and answers `403` otherwise.
+- Outbound traffic other than the Notion API is denied by squid-proxy.
+- There is no authentication, so other processes on the same machine can call the server.
 
 ## License
 
