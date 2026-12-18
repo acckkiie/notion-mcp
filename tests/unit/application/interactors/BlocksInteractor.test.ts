@@ -42,7 +42,7 @@ describe("BlocksInteractor", () => {
       expect(mockNotionClient.listBlockChildren).toHaveBeenCalledWith({ block_id: blockId });
       expect(mockFileStorage.saveToWorkspace).toHaveBeenCalledWith(
         JSON.stringify(mockChildren, null, 2),
-        "notion-mcp-server-blocks",
+        "notion-mcp-blocks",
         blockId,
       );
 
@@ -111,7 +111,7 @@ describe("BlocksInteractor", () => {
       expect(mockNotionClient.retrieveBlock).toHaveBeenCalledWith({ block_id: blockId });
       expect(mockFileStorage.saveToWorkspace).toHaveBeenCalledWith(
         JSON.stringify(mockBlock, null, 2),
-        "notion-mcp-server-block",
+        "notion-mcp-block",
         blockId,
       );
 

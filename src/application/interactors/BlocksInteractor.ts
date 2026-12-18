@@ -39,7 +39,7 @@ export class BlocksInteractor {
       const formatted = JSON.stringify(result, null, 2);
       const content_saved_to = this.fileStorage.saveToWorkspace(
         formatted,
-        "notion-mcp-server-blocks",
+        "notion-mcp-blocks",
         input.block_id,
       );
 
@@ -108,7 +108,7 @@ export class BlocksInteractor {
       const formatted = JSON.stringify(result, null, 2);
       const content_saved_to = this.fileStorage.saveToWorkspace(
         formatted,
-        "notion-mcp-server-block",
+        "notion-mcp-block",
         input.block_id,
       );
 

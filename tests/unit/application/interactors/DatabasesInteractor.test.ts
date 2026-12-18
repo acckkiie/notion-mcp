@@ -41,7 +41,7 @@ describe("DatabasesInteractor", () => {
       expect(mockNotionClient.queryDatabase).toHaveBeenCalledWith({ database_id: databaseId });
       expect(mockFileStorage.saveToWorkspace).toHaveBeenCalledWith(
         JSON.stringify(mockResults, null, 2),
-        "notion-mcp-server-database",
+        "notion-mcp-database",
         expect.any(String),
       );
 
@@ -68,7 +68,7 @@ describe("DatabasesInteractor", () => {
       expect(mockNotionClient.retrieveDatabase).toHaveBeenCalledWith({ database_id: databaseId });
       expect(mockFileStorage.saveToWorkspace).toHaveBeenCalledWith(
         JSON.stringify(mockDb, null, 2),
-        "notion-mcp-server-database-meta",
+        "notion-mcp-database-meta",
         databaseId,
       );
 

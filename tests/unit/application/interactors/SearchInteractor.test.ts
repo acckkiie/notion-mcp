@@ -37,7 +37,7 @@ describe("SearchInteractor", () => {
       expect(mockNotionClient.search).toHaveBeenCalledWith({ query: query });
       expect(mockFileStorage.saveToWorkspace).toHaveBeenCalledWith(
         JSON.stringify(mockResults, null, 2),
-        "notion-mcp-server-search",
+        "notion-mcp-search",
         expect.any(String),
       );
 
