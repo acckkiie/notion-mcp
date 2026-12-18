@@ -36,7 +36,7 @@ export class PagesInteractor {
       const formatted = JSON.stringify(page, null, 2);
       const content_saved_to = this.fileStorage.saveToWorkspace(
         formatted,
-        "notion-mcp-server-page",
+        "notion-mcp-page",
         input.page_id,
       );
 

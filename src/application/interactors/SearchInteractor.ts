@@ -24,7 +24,7 @@ export class SearchInteractor {
       const formatted = JSON.stringify(result, null, 2);
       const content_saved_to = this.fileStorage.saveToWorkspace(
         formatted,
-        "notion-mcp-server-search",
+        "notion-mcp-search",
         Date.now().toString(),
       );
 
